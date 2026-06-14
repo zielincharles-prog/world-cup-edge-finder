@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup Edge Finder</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #141a2e;
+    --panel-2: #1b2340;
+    --line: #283256;
+    --text: #e8ecf6;
+    --muted: #8b95b5;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.10);
+    --amber: #f59e0b;
+    --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #1a2a4a 0%, transparent 60%), var(--bg);
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    background: linear-gradient(180deg, var(--panel) 0%, transparent 100%);
+  }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: 0.3px; }
+  header h1 .tag { color: var(--accent); }
+  .spacer { flex: 1; }
+  .bankroll-box {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--panel-2); border: 1px solid var(--line);
+    padding: 8px 12px; border-radius: 10px;
+  }
+  .bankroll-box label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .bankroll-box input { width: 110px; }
+  nav.tabs { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--line); }
+  nav.tabs button {
+    background: none; border: none; color: var(--muted);
+    padding: 14px 18px; font-size: 14px; cursor: pointer;
+    border-bottom: 2px solid transparent; font-weight: 600;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+  main { padding: 24px 28px 80px; max-width: 1180px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  input, select, button.btn {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  input::placeholder { color: #5a648a; }
+  button.btn { cursor: pointer; font-weight: 600; }
+  button.btn:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #06121d; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { background: transparent; }
+  button.danger { color: var(--red); border-color: transparent; background: transparent; }
+  button.danger:hover { background: var(--red-bg); }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  /* Top edges panel */
+  .top-edges {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; margin-bottom: 22px;
+  }
+  .top-edges h2 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .edge-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .edge-chip {
+    background: var(--green-bg); border: 1px solid rgba(34,197,94,0.4); border-radius: 10px;
+    padding: 8px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; min-width: 150px;
+  }
+  .edge-chip .name { font-weight: 600; }
+  .edge-chip .meta { color: var(--muted); font-size: 12px; }
+  .edge-chip .ev { color: var(--green); font-weight: 700; }
+  .empty-note { color: var(--muted); font-size: 13px; }
+
+  /* Market card */
+  .market {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    margin-bottom: 20px; overflow: hidden;
+  }
+  .market-head {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    background: var(--panel-2); border-bottom: 1px solid var(--line);
+  }
+  .market-head input.market-name {
+    font-size: 16px; font-weight: 700; background: transparent; border: 1px solid transparent;
+    flex: 1; min-width: 120px;
+  }
+  .market-head input.market-name:hover { border-color: var(--line); }
+  .market-head input.market-name:focus { border-color: var(--accent); background: var(--bg); }
+  .overround { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .overround b { color: var(--text); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 12px; text-align: right; font-size: 14px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.outcome:last-child td { border-bottom: none; }
+  td input { width: 100%; max-width: 110px; text-align: right; }
+  td input.outcome-name { max-width: none; text-align: left; }
+  .num { font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); font-weight: 700; }
+  .neg { color: var(--muted); }
+  tr.outcome.is-ev { background: var(--green-bg); }
+  tr.outcome.is-ev td:first-child { box-shadow: inset 3px 0 0 var(--green); }
+  .ev-badge { font-size: 10px; background: var(--green); color: #06121d; padding: 1px 6px; border-radius: 999px; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+  .row-actions { white-space: nowrap; }
+  .row-actions button { padding: 4px 8px; font-size: 12px; }
+  .add-row { padding: 10px 16px; }
+
+  /* Bets */
+  .bet-form {
+    display: grid; grid-template-columns: 2fr 1.3fr 0.9fr 0.9fr auto; gap: 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 20px;
+    align-items: end;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .stats-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; min-width: 130px; flex: 1;
+  }
+  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 700; display: inline-block; }
+  .pill.pending { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .pill.won { background: var(--green-bg); color: var(--green); }
+  .pill.lost { background: var(--red-bg); color: var(--red); }
+  .pill.void { background: rgba(139,149,181,0.15); color: var(--muted); }
+  .settle-btns button { padding: 3px 7px; font-size: 11px; margin-left: 3px; }
+  .footnote { color: var(--muted); font-size: 12px; margin-top: 24px; line-height: 1.6; border-top: 1px solid var(--line); padding-top: 16px; }
+  /* Connect / auto-load panel */
+  .connect { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 22px; }
+  .connect-head { display: flex; align-items: center; gap: 10px; }
+  .connect-head h2 { margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .connect-head .src { color: var(--accent); text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .connect-head .quota { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .connect-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .connect-row input[type=password], #sportFilter { min-width: 220px; flex: 0 1 280px; }
+  .getkey { color: var(--accent); font-size: 13px; text-decoration: none; white-space: nowrap; }
+  .getkey:hover { text-decoration: underline; }
+  .sport-picker { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .sport-list { display: flex; flex-direction: column; gap: 2px; max-height: 230px; overflow: auto; margin: 10px 0; padding-right: 4px; }
+  .sport-list label { display: flex; gap: 9px; align-items: center; font-size: 14px; padding: 5px 7px; border-radius: 6px; cursor: pointer; }
+  .sport-list label:hover { background: var(--panel-2); }
+  .sport-list .grp { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .chk { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .status { font-size: 13px; margin-top: 12px; min-height: 1em; line-height: 1.6; white-space: pre-line; }
+  .status.err { color: var(--red); }
+  .status.ok { color: var(--green); }
+  .badge-src { font-size: 10px; background: var(--accent); color: #06121d; padding: 1px 6px; border-radius: 999px; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+  /* Tables scroll horizontally on narrow screens instead of squashing */
+  .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  @media (max-width: 760px) {
+    header { padding: 14px 16px; gap: 12px; }
+    header h1 { font-size: 17px; }
+    .bankroll-box { padding: 6px 10px; }
+    .bankroll-box input { width: 84px; }
+    nav.tabs { padding: 0 10px; }
+    nav.tabs button { padding: 12px 12px; font-size: 13px; }
+    main { padding: 16px 12px 64px; }
+    .connect, .top-edges, .market, .bet-form { border-radius: 12px; }
+    .connect-row { gap: 8px; }
+    .connect-row input[type=password], #sportFilter { flex: 1 1 100%; min-width: 0; }
+    #teamA, #teamB { flex: 1 1 40%; min-width: 0; }
+    .bet-form { grid-template-columns: 1fr 1fr; padding: 14px; }
+    table { min-width: 560px; }            /* forces horizontal scroll inside .table-wrap */
+    th, td { padding: 8px 9px; font-size: 13px; }
+    td input { max-width: 92px; }
+    .market-head input.market-name { font-size: 15px; }
+    .stat { min-width: 110px; padding: 12px 14px; }
+    .stat .value { font-size: 19px; }
+    .footnote { font-size: 11px; }
+  }
+  @media (max-width: 460px) {
+    header h1 { font-size: 16px; }
+    .spacer { display: none; }
+    .bankroll-box { margin-left: auto; }
+    .bet-form { grid-template-columns: 1fr; }
+    .stat { min-width: calc(50% - 7px); }
+    nav.tabs button { padding: 11px 8px; }
+    .overround { display: none; }          /* save header space on small phones */
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ World Cup <span class="tag">Edge Finder</span></h1>
+  <div class="spacer"></div>
+  <div class="bankroll-box">
+    <label for="bankroll">Bankroll</label>
+    <span>$</span><input type="number" id="bankroll" step="1" min="0" placeholder="1000">
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-view="finder" class="active">Edge Finder</button>
+  <button data-view="bets">My Bets</button>
+</nav>
+
+<main>
+  <!-- ============ EDGE FINDER ============ -->
+  <section class="view active" id="view-finder">
+    <div class="connect">
+      <div class="connect-head">
+        <h2>🔌 Auto-load consensus odds <span class="src">all books · via The Odds API</span></h2>
+        <span class="quota" id="quota"></span>
+      </div>
+      <div class="connect-row">
+        <input type="password" id="apiKey" placeholder="Paste your The Odds API key" autocomplete="off">
+        <button class="btn" id="saveKey">Save key</button>
+        <button class="btn primary" id="loadSports">Load markets</button>
+        <a class="getkey" href="https://the-odds-api.com/#get-access" target="_blank" rel="noopener">Get a free key ↗</a>
+      </div>
+      <div id="sportPicker" class="sport-picker" style="display:none;">
+        <div class="connect-row" style="margin-top:0;">
+          <input type="text" id="sportFilter" placeholder="Filter markets (e.g. World Cup)">
+          <label class="chk"><input type="checkbox" id="soccerOnly" checked> Soccer only (games + futures)</label>
+        </div>
+        <div id="sportList" class="sport-list"></div>
+        <div class="connect-row" style="margin-top:0;">
+          <button class="btn primary" id="importLines">Import consensus (all books)</button>
+        </div>
+      </div>
+      <div id="connectStatus" class="status"></div>
+    </div>
+
+    <div class="connect" id="modelPanel">
+      <div class="connect-head">
+        <h2>🧮 Elo simulation model <span class="src">Monte Carlo · hosts +100</span></h2>
+        <span class="quota" id="modelInfo"></span>
+      </div>
+      <div class="connect-row">
+        <label class="chk">Simulations <input type="number" id="simN" value="1000" min="100" step="100" style="width:90px"></label>
+        <button class="btn primary" id="runModel">Run model &amp; fill markets</button>
+        <button class="btn" id="showWinGroup">Win-group %</button>
+        <button class="btn" id="showChampions">Champion odds</button>
+        <span class="hint">Fills the <b>Model %</b> column for imported games (W/D/L), group-winner, and overall-winner markets, then sorts by edge.</span>
+      </div>
+      <div class="connect-row" style="margin-top:10px;">
+        <span class="grp" style="margin:0;">Quick match check:</span>
+        <select id="teamA"></select>
+        <span class="grp" style="margin:0;">vs</span>
+        <select id="teamB"></select>
+        <button class="btn" id="calcMatch">Simulate game</button>
+        <span id="matchOut" class="num" style="font-size:13px;"></span>
+      </div>
+      <div id="modelStatus" class="status"></div>
+      <div id="winGroupOut" style="display:none; margin-top:12px;"></div>
+    </div>
+
+    <div class="top-edges">
+      <h2>🎯 Your Biggest Edges vs the Market</h2>
+      <div class="edge-chips" id="topEdges"></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn primary" id="addMarket">+ Add Market</button>
+      <button class="btn ghost" id="loadSample">Load Sample Data</button>
+      <span class="hint">Auto-load the <b>consensus of all books</b> as the market benchmark, then enter your <b>Elo</b> probabilities. <b>Edge vs mkt</b> = your Elo % − the de-vigged consensus %; rows that are profitable at the consensus price are flagged <span style="color:var(--green)">+EV</span>.</span>
+    </div>
+
+    <div id="markets"></div>
+  </section>
+
+  <!-- ============ MY BETS ============ -->
+  <section class="view" id="view-bets">
+    <div class="stats-row" id="statsRow"></div>
+
+    <form class="bet-form" id="betForm">
+      <div class="field" style="grid-column: 1 / -1; ">
+        <label>Bet description</label>
+        <input type="text" id="betDesc" placeholder="e.g. Brazil to win World Cup" required>
+      </div>
+      <div class="field">
+        <label>Market (optional)</label>
+        <input type="text" id="betMarket" placeholder="Outright Winner">
+      </div>
+      <div class="field">
+        <label>Stake ($)</label>
+        <input type="number" id="betStake" step="0.01" min="0" placeholder="50" required>
+      </div>
+      <div class="field">
+        <label>Odds (American)</label>
+        <input type="number" id="betOdds" step="1" placeholder="+450" required>
+      </div>
+      <div class="field">
+        <label>Your prob % (opt)</label>
+        <input type="number" id="betProb" step="0.1" min="0" max="100" placeholder="18">
+      </div>
+      <div class="field">
+        <button type="submit" class="btn primary">Log Bet</button>
+      </div>
+    </form>
+
+    <div class="table-wrap">
+      <table id="betsTable">
+        <thead>
+          <tr>
+            <th>Bet</th><th>Market</th><th>Stake</th><th>Odds</th><th>To Win</th>
+            <th>Edge/EV</th><th>Status</th><th>P&amp;L</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="betsBody"></tbody>
+      </table>
+    </div>
+    <p class="empty-note" id="betsEmpty">No bets logged yet. Use the form above, or hit “Bet” on any line in the Edge Finder.</p>
+  </section>
+
+  <p class="footnote">
+    <b>How the math works.</b> American odds → decimal: <code>+150 → 2.50</code>, <code>-120 → 1.833</code>.
+    The <b>Consensus Odds</b> are the average of every book's price; <b>Fair %</b> is that consensus with the vig removed (each book de-vigged, then averaged) — the market's best estimate of the true probability.
+    <b>Edge vs mkt</b> = your Elo % − Fair %, i.e. how much your model disagrees with the sharp market. A line is flagged <b>+EV</b> when a bet at the consensus price is profitable given your Elo: EV% = (your_prob × decimal_odds − 1) × 100. Hover the odds to see the single <b>best price</b> across books (line shopping beats the consensus).
+    Everything — including your The Odds API key — is stored locally in your browser; the only outbound calls go to The Odds API. Bet responsibly.
+  </p>
+</main>
+
+<script>
+/* ============================================================
+   World Cup Edge Finder — single-file vanilla JS
+   ============================================================ */
+const LS_MARKETS = 'wcef.markets.v1';
+const LS_BETS = 'wcef.bets.v1';
+const LS_BANKROLL = 'wcef.bankroll.v1';
+
+let markets = [];   // [{id, name, outcomes:[{id,name,odds,prob}]}]
+let bets = [];      // [{id, desc, market, stake, odds, prob, status, ts}]
+let bankroll = 0;
+
+/* ---------- odds math ---------- */
+function americanToDecimal(a) {
+  a = Number(a);
+  if (!a || isNaN(a)) return null;
+  return a > 0 ? 1 + a / 100 : 1 + 100 / Math.abs(a);
+}
+function impliedProb(a) {            // returns 0..1 from American odds (includes vig)
+  a = Number(a);
+  if (!a || isNaN(a)) return null;
+  return a > 0 ? 100 / (a + 100) : Math.abs(a) / (Math.abs(a) + 100);
+}
+function evPerUnit(probPct, american) {   // EV per $1 stake; null if inputs missing
+  const dec = americanToDecimal(american);
+  const p = Number(probPct) / 100;
+  if (dec === null || isNaN(p) || probPct === '' || probPct === null) return null;
+  return p * dec - 1;
+}
+function fmtOdds(a) {
+  a = Number(a);
+  if (!a || isNaN(a)) return '—';
+  return a > 0 ? '+' + a : '' + a;
+}
+function fmtPct(x, d = 1) { return (x == null || isNaN(x)) ? '—' : (x * 100).toFixed(d) + '%'; }
+function fmtMoney(x) {
+  const s = x < 0 ? '-' : '';
+  return s + '$' + Math.abs(x).toFixed(2);
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+/* ---------- persistence ---------- */
+function save() {
+  localStorage.setItem(LS_MARKETS, JSON.stringify(markets));
+  localStorage.setItem(LS_BETS, JSON.stringify(bets));
+  localStorage.setItem(LS_BANKROLL, String(bankroll));
+}
+function load() {
+  try { markets = JSON.parse(localStorage.getItem(LS_MARKETS)) || []; } catch { markets = []; }
+  try { bets = JSON.parse(localStorage.getItem(LS_BETS)) || []; } catch { bets = []; }
+  bankroll = Number(localStorage.getItem(LS_BANKROLL)) || 0;
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('view-' + b.dataset.view).classList.add('active');
+  });
+});
+
+/* ---------- bankroll ---------- */
+const bankrollInput = document.getElementById('bankroll');
+bankrollInput.addEventListener('input', () => {
+  bankroll = Number(bankrollInput.value) || 0;
+  save(); renderStats();
+});
+
+/* ============================================================
+   EDGE FINDER rendering
+   ============================================================ */
+const marketsEl = document.getElementById('markets');
+
+function renderMarkets() {
+  marketsEl.innerHTML = '';
+  if (markets.length === 0) {
+    marketsEl.innerHTML = '<p class="empty-note">No markets yet. Click “+ Add Market” to create one (e.g. “Outright Winner”), or load the sample data.</p>';
+  }
+  markets.forEach(m => marketsEl.appendChild(renderMarket(m)));
+  renderTopEdges();
+}
+
+function renderMarket(m) {
+  const card = document.createElement('div');
+  card.className = 'market';
+
+  // compute overround from valid odds
+  const implied = m.outcomes.map(o => impliedProb(o.odds)).filter(x => x != null);
+  const sumImplied = implied.reduce((a, b) => a + b, 0);
+  const overround = sumImplied > 0 ? (sumImplied - 1) * 100 : null;
+
+  const head = document.createElement('div');
+  head.className = 'market-head';
+  head.innerHTML = `
+    <input class="market-name" value="${escapeAttr(m.name)}" placeholder="Market name">
+    ${m.sportKey ? '<span class="badge-src" title="Consensus across all books via The Odds API">Consensus</span>' : ''}
+    <span class="overround">${overround != null ? `Book overround <b>${overround.toFixed(1)}%</b>` : 'Enter odds to see overround'}</span>
+    <button class="btn danger" title="Delete market">✕</button>`;
+  head.querySelector('.market-name').addEventListener('input', e => { m.name = e.target.value; save(); renderTopEdges(); });
+  head.querySelector('.danger').addEventListener('click', () => {
+    if (confirm('Delete this market and all its outcomes?')) { markets = markets.filter(x => x !== m); save(); renderMarkets(); }
+  });
+  card.appendChild(head);
+
+  const table = document.createElement('table');
+  table.innerHTML = `<thead><tr>
+      <th>Outcome</th><th>Consensus Odds</th><th>Books</th><th>Fair % (no-vig)</th>
+      <th>Model %</th><th>Edge vs mkt</th><th>EV %</th><th></th>
+    </tr></thead>`;
+  const tbody = document.createElement('tbody');
+
+  m.outcomes.forEach(o => {
+    const imp = impliedProb(o.odds);
+    const isConsensus = o.books != null;
+    const fair = (o.fairNoVig != null) ? o.fairNoVig : ((imp != null && sumImplied > 0) ? imp / sumImplied : null);
+    const ev = evPerUnit(o.prob, o.odds);
+    const userP = (o.prob === '' || o.prob == null || isNaN(Number(o.prob))) ? null : Number(o.prob) / 100;
+    const edge = (userP != null && fair != null) ? userP - fair : null;   // Elo vs de-vigged market
+    const isEdge = edge != null && edge > 0;   // your Elo rates it higher than the market consensus
+    const isEV = ev != null && ev > 0;         // also profitable at the consensus price
+
+    const oddsCell = isConsensus
+      ? `<td class="num neg" title="Consensus of ${o.books} book(s)${o.bestAmerican != null ? ` · best price ${fmtOdds(o.bestAmerican)}${o.bestBook ? ' @ ' + escapeAttr(o.bestBook) : ''}` : ''}">${fmtOdds(o.odds)}</td>`
+      : `<td><input type="number" class="o-odds num" step="1" value="${o.odds ?? ''}" placeholder="+450"></td>`;
+
+    const tr = document.createElement('tr');
+    tr.className = 'outcome' + (isEdge ? ' is-ev' : '');
+    tr.innerHTML = `
+      <td><input class="outcome-name" value="${escapeAttr(o.name)}" placeholder="Team / player"></td>
+      ${oddsCell}
+      <td class="num neg">${isConsensus ? o.books : '—'}</td>
+      <td class="num neg">${fmtPct(fair)}</td>
+      <td><input type="number" class="o-prob num" step="0.1" min="0" max="100" value="${o.prob ?? ''}" placeholder="—"></td>
+      <td class="num ${edge != null && edge > 0 ? 'pos' : 'neg'}">${edge != null ? (edge > 0 ? '+' : '') + (edge * 100).toFixed(1) + ' pp' : '—'}</td>
+      <td class="num ${isEV ? 'pos' : 'neg'}">${ev != null ? (ev > 0 ? '+' : '') + (ev * 100).toFixed(1) + '%' : '—'}${isEV ? '<span class="ev-badge">+EV</span>' : ''}</td>
+      <td class="row-actions">
+        <button class="btn ghost o-bet" title="Log this as a bet">Bet</button>
+        <button class="btn danger o-del" title="Remove outcome">✕</button>
+      </td>`;
+
+    tr.querySelector('.outcome-name').addEventListener('input', e => { o.name = e.target.value; save(); renderTopEdges(); });
+    const oddsInput = tr.querySelector('.o-odds');
+    if (oddsInput) oddsInput.addEventListener('input', e => { o.odds = e.target.value; save(); renderMarkets(); });
+    // Update edge/EV in place so focus isn't lost while typing Elo probabilities
+    tr.querySelector('.o-prob').addEventListener('input', e => {
+      o.prob = e.target.value; save();
+      const up = (o.prob === '' || o.prob == null || isNaN(Number(o.prob))) ? null : Number(o.prob) / 100;
+      const edgeNow = (up != null && fair != null) ? up - fair : null;
+      const evNow = evPerUnit(o.prob, o.odds);
+      const isEVnow = evNow != null && evNow > 0;
+      const cells = tr.children;
+      cells[5].className = 'num ' + (edgeNow != null && edgeNow > 0 ? 'pos' : 'neg');
+      cells[5].textContent = edgeNow != null ? (edgeNow > 0 ? '+' : '') + (edgeNow * 100).toFixed(1) + ' pp' : '—';
+      cells[6].className = 'num ' + (isEVnow ? 'pos' : 'neg');
+      cells[6].innerHTML = (evNow != null ? (evNow > 0 ? '+' : '') + (evNow * 100).toFixed(1) + '%' : '—') + (isEVnow ? '<span class="ev-badge">+EV</span>' : '');
+      tr.classList.toggle('is-ev', edgeNow != null && edgeNow > 0);
+      renderTopEdges();
+    });
+    tr.querySelector('.o-del').addEventListener('click', () => { m.outcomes = m.outcomes.filter(x => x !== o); save(); renderMarkets(); });
+    tr.querySelector('.o-bet').addEventListener('click', () => prefillBet(m, o));
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+  const tableWrap = document.createElement('div');
+  tableWrap.className = 'table-wrap';
+  tableWrap.appendChild(table);
+  card.appendChild(tableWrap);
+
+  const addWrap = document.createElement('div');
+  addWrap.className = 'add-row';
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn ghost';
+  addBtn.textContent = '+ Add outcome';
+  addBtn.addEventListener('click', () => { m.outcomes.push({ id: uid(), name: '', odds: '', prob: '' }); save(); renderMarkets(); });
+  addWrap.appendChild(addBtn);
+  card.appendChild(addWrap);
+
+  return card;
+}
+
+function renderTopEdges() {
+  const el = document.getElementById('topEdges');
+  const all = [];
+  markets.forEach(m => {
+    const implied = m.outcomes.map(o => impliedProb(o.odds)).filter(x => x != null);
+    const sumImplied = implied.reduce((a, b) => a + b, 0);
+    m.outcomes.forEach(o => {
+      const userP = (o.prob === '' || o.prob == null || isNaN(Number(o.prob))) ? null : Number(o.prob) / 100;
+      if (userP == null) return;
+      const imp = impliedProb(o.odds);
+      const fair = (o.fairNoVig != null) ? o.fairNoVig : ((imp != null && sumImplied > 0) ? imp / sumImplied : null);
+      if (fair == null) return;
+      const edge = userP - fair;
+      if (edge > 0) all.push({ m, o, edge, ev: evPerUnit(o.prob, o.odds) });
+    });
+  });
+  all.sort((a, b) => b.edge - a.edge);
+  if (all.length === 0) {
+    el.innerHTML = '<span class="empty-note">No edges yet. Enter your Elo probabilities — outcomes your Elo rates higher than the market consensus appear here, ranked by edge.</span>';
+    return;
+  }
+  el.innerHTML = '';
+  all.slice(0, 12).forEach(({ m, o, edge, ev }) => {
+    const chip = document.createElement('div');
+    chip.className = 'edge-chip';
+    chip.innerHTML = `
+      <span class="name">${escapeHtml(o.name || 'Unnamed')}</span>
+      <span class="meta">${escapeHtml(m.name || 'Market')} · ${fmtOdds(o.odds)}</span>
+      <span class="ev">+${(edge * 100).toFixed(1)} pp edge${ev != null ? ` · ${(ev > 0 ? '+' : '')}${(ev * 100).toFixed(1)}% EV` : ''}</span>`;
+    chip.style.cursor = 'pointer';
+    chip.title = 'Log this as a bet';
+    chip.addEventListener('click', () => prefillBet(m, o));
+    el.appendChild(chip);
+  });
+}
+
+/* ---------- add market / sample ---------- */
+document.getElementById('addMarket').addEventListener('click', () => {
+  markets.push({ id: uid(), name: 'New Market', outcomes: [{ id: uid(), name: '', odds: '', prob: '' }] });
+  save(); renderMarkets();
+});
+
+document.getElementById('loadSample').addEventListener('click', () => {
+  if (markets.length && !confirm('This adds sample markets to your current list. Continue?')) return;
+  markets.push(
+    {
+      id: uid(), name: 'Outright Winner', outcomes: [
+        { id: uid(), name: 'Spain', odds: 450, prob: 20 },
+        { id: uid(), name: 'France', odds: 500, prob: 16 },
+        { id: uid(), name: 'Argentina', odds: 550, prob: 15 },
+        { id: uid(), name: 'England', odds: 600, prob: 11 },
+        { id: uid(), name: 'Brazil', odds: 700, prob: 13 },
+        { id: uid(), name: 'Germany', odds: 1200, prob: 7 },
+      ]
+    },
+    {
+      id: uid(), name: 'Golden Boot', outcomes: [
+        { id: uid(), name: 'Kylian Mbappé', odds: 600, prob: 14 },
+        { id: uid(), name: 'Harry Kane', odds: 900, prob: 9 },
+        { id: uid(), name: 'Vinícius Jr', odds: 1400, prob: 6 },
+      ]
+    }
+  );
+  save(); renderMarkets();
+});
+
+/* ============================================================
+   BETS
+   ============================================================ */
+const betsBody = document.getElementById('betsBody');
+
+function prefillBet(m, o) {
+  document.querySelector('nav.tabs button[data-view="bets"]').click();
+  document.getElementById('betDesc').value = o.name ? `${o.name} — ${m.name}` : m.name;
+  document.getElementById('betMarket').value = m.name || '';
+  document.getElementById('betOdds').value = o.odds ?? '';
+  document.getElementById('betProb').value = o.prob ?? '';
+  document.getElementById('betStake').focus();
+}
+
+document.getElementById('betForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const bet = {
+    id: uid(),
+    desc: document.getElementById('betDesc').value.trim(),
+    market: document.getElementById('betMarket').value.trim(),
+    stake: Number(document.getElementById('betStake').value),
+    odds: Number(document.getElementById('betOdds').value),
+    prob: document.getElementById('betProb').value === '' ? null : Number(document.getElementById('betProb').value),
+    status: 'pending',
+    ts: Date.now(),
+  };
+  if (!bet.desc || !bet.stake || !bet.odds) return;
+  bets.unshift(bet);
+  save();
+  e.target.reset();
+  renderBets();
+});
+
+function betPayout(bet) {           // profit if won (excludes returned stake)
+  const dec = americanToDecimal(bet.odds);
+  return dec == null ? 0 : bet.stake * (dec - 1);
+}
+function betPnL(bet) {
+  if (bet.status === 'won') return betPayout(bet);
+  if (bet.status === 'lost') return -bet.stake;
+  return 0; // pending or void
+}
+
+function renderBets() {
+  betsBody.innerHTML = '';
+  document.getElementById('betsEmpty').style.display = bets.length ? 'none' : 'block';
+
+  bets.forEach(bet => {
+    const ev = evPerUnit(bet.prob, bet.odds);
+    const pnl = betPnL(bet);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(bet.desc)}</td>
+      <td class="neg">${escapeHtml(bet.market || '—')}</td>
+      <td class="num">${fmtMoney(bet.stake)}</td>
+      <td class="num">${fmtOdds(bet.odds)}</td>
+      <td class="num neg">${fmtMoney(betPayout(bet))}</td>
+      <td class="num ${ev != null && ev > 0 ? 'pos' : 'neg'}">${ev != null ? (ev > 0 ? '+' : '') + (ev * 100).toFixed(1) + '%' : '—'}</td>
+      <td><span class="pill ${bet.status}">${bet.status}</span></td>
+      <td class="num ${pnl > 0 ? 'pos' : (pnl < 0 ? '' : 'neg')}" style="${pnl < 0 ? 'color:var(--red);font-weight:700' : ''}">${bet.status === 'pending' ? '—' : fmtMoney(pnl)}</td>
+      <td class="row-actions settle-btns"></td>`;
+
+    const cell = tr.querySelector('.settle-btns');
+    if (bet.status === 'pending') {
+      cell.innerHTML = `<button class="btn ghost s-won">Won</button><button class="btn ghost s-lost">Lost</button><button class="btn ghost s-void">Void</button>`;
+      cell.querySelector('.s-won').addEventListener('click', () => setStatus(bet, 'won'));
+      cell.querySelector('.s-lost').addEventListener('click', () => setStatus(bet, 'lost'));
+      cell.querySelector('.s-void').addEventListener('click', () => setStatus(bet, 'void'));
+    } else {
+      cell.innerHTML = `<button class="btn ghost s-reopen">Reopen</button><button class="btn danger s-del">✕</button>`;
+      cell.querySelector('.s-reopen').addEventListener('click', () => setStatus(bet, 'pending'));
+      cell.querySelector('.s-del').addEventListener('click', () => { bets = bets.filter(x => x !== bet); save(); renderBets(); });
+    }
+    betsBody.appendChild(tr);
+  });
+  renderStats();
+}
+
+function setStatus(bet, status) { bet.status = status; save(); renderBets(); }
+
+function renderStats() {
+  const el = document.getElementById('statsRow');
+  const settled = bets.filter(b => b.status === 'won' || b.status === 'lost');
+  const pending = bets.filter(b => b.status === 'pending');
+  const net = settled.reduce((a, b) => a + betPnL(b), 0);
+  const stakedSettled = settled.reduce((a, b) => a + b.stake, 0);
+  const stakedPending = pending.reduce((a, b) => a + b.stake, 0);
+  const wins = bets.filter(b => b.status === 'won').length;
+  const losses = bets.filter(b => b.status === 'lost').length;
+  const roi = stakedSettled > 0 ? (net / stakedSettled) * 100 : null;
+  const liveBankroll = bankroll + net;
+
+  const stats = [
+    { label: 'Net P&L', value: fmtMoney(net), cls: net > 0 ? 'pos' : (net < 0 ? 'neg-money' : '') },
+    { label: 'ROI (settled)', value: roi == null ? '—' : (roi > 0 ? '+' : '') + roi.toFixed(1) + '%', cls: roi != null && roi > 0 ? 'pos' : (roi != null && roi < 0 ? 'neg-money' : '') },
+    { label: 'Record (W–L)', value: `${wins}–${losses}` },
+    { label: 'Pending stake', value: fmtMoney(stakedPending) },
+    { label: 'Bankroll + P&L', value: fmtMoney(liveBankroll) },
+  ];
+  el.innerHTML = stats.map(s => `
+    <div class="stat">
+      <div class="label">${s.label}</div>
+      <div class="value" style="${s.cls === 'pos' ? 'color:var(--green)' : (s.cls === 'neg-money' ? 'color:var(--red)' : '')}">${s.value}</div>
+    </div>`).join('');
+}
+
+/* ---------- escaping ---------- */
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function escapeAttr(s) { return escapeHtml(s); }
+
+/* ============================================================
+   THE ODDS API — auto-load a consensus of all books
+   ============================================================ */
+const LS_APIKEY = 'wcef.apikey.v1';
+const ODDS_BASE = 'https://api.the-odds-api.com/v4';
+const REGIONS = 'us,us2,uk,eu';            // all books across these regions form the consensus
+const REGION_COUNT = REGIONS.split(',').length;
+
+let apiKey = localStorage.getItem(LS_APIKEY) || '';
+let availableSports = [];   // from /v4/sports
+
+const apiKeyInput = document.getElementById('apiKey');
+const statusEl = document.getElementById('connectStatus');
+const quotaEl = document.getElementById('quota');
+const sportPicker = document.getElementById('sportPicker');
+const sportListEl = document.getElementById('sportList');
+const sportFilter = document.getElementById('sportFilter');
+const soccerOnly = document.getElementById('soccerOnly');
+
+apiKeyInput.value = apiKey;
+
+function setStatus(msg, cls = '') { statusEl.className = 'status ' + cls; statusEl.textContent = msg; }
+function updateQuota(res) {
+  const rem = res.headers.get('x-requests-remaining');
+  const used = res.headers.get('x-requests-used');
+  if (rem != null) quotaEl.textContent = `Quota: ${rem} requests left${used != null ? ` · ${used} used` : ''}`;
+}
+async function errText(res) {
+  try { const j = await res.json(); return `API error ${res.status}: ${j.message || j.error_code || 'request failed'}`; }
+  catch { return `API error ${res.status}: ${res.statusText || 'request failed'}`; }
+}
+
+document.getElementById('saveKey').addEventListener('click', () => {
+  apiKey = apiKeyInput.value.trim();
+  localStorage.setItem(LS_APIKEY, apiKey);
+  setStatus(apiKey ? 'API key saved (stored locally in your browser only).' : 'Key cleared.', apiKey ? 'ok' : '');
+});
+
+document.getElementById('loadSports').addEventListener('click', loadSports);
+async function loadSports() {
+  apiKey = apiKeyInput.value.trim();
+  if (!apiKey) return setStatus('Enter your The Odds API key first.', 'err');
+  localStorage.setItem(LS_APIKEY, apiKey);
+  setStatus('Loading available markets…');
+  try {
+    const res = await fetch(`${ODDS_BASE}/sports/?all=true&apiKey=${encodeURIComponent(apiKey)}`);
+    if (!res.ok) return setStatus(await errText(res), 'err');
+    availableSports = await res.json();
+    renderSportList();
+    sportPicker.style.display = 'block';
+    setStatus(`Loaded ${availableSports.length} markets. Tick the futures you want, then import. (This call is free — no quota used.)`, 'ok');
+  } catch (e) {
+    setStatus(`Couldn't reach The Odds API (${e.message}). Check your connection; if it's a CORS block, serve the file over http instead of opening it directly.`, 'err');
+  }
+}
+
+function renderSportList() {
+  const q = sportFilter.value.trim().toLowerCase();
+  let list = soccerOnly.checked
+    ? availableSports.filter(s => s.group === 'Soccer')               // soccer: both games (h2h) and futures
+    : availableSports.filter(s => s.has_outrights);                  // otherwise futures only, to limit noise
+  if (q) list = list.filter(s => (s.title + ' ' + s.description + ' ' + s.group).toLowerCase().includes(q));
+  list.sort((a, b) => (a.group + a.title).localeCompare(b.group + b.title));
+  if (list.length === 0) { sportListEl.innerHTML = '<span class="empty-note">No matching markets. Try unticking “Soccer only” or clearing the filter.</span>'; return; }
+  sportListEl.innerHTML = list.map(s => `
+    <label><input type="checkbox" class="sport-cb" value="${escapeAttr(s.key)}"> ${escapeHtml(s.title)}<span class="grp">${s.has_outrights ? 'futures' : 'games'}</span></label>`).join('');
+}
+sportFilter.addEventListener('input', renderSportList);
+soccerOnly.addEventListener('change', renderSportList);
+
+/* American <-> probability helpers for the consensus line */
+function decimalToAmerican(dec) {
+  if (dec == null || dec <= 1) return null;
+  return dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
+}
+function impliedToAmerican(p) {
+  if (!p || p <= 0 || p >= 1) return null;
+  return decimalToAmerican(1 / p);
+}
+
+// Aggregate every book's outright prices into one consensus per outcome.
+function buildConsensus(events) {
+  const agg = {};
+  events.forEach(ev => (ev.bookmakers || []).forEach(bk => {
+    (bk.markets || []).forEach(mk => {
+      if (mk.key !== 'outrights') return;
+      const outs = (mk.outcomes || []).filter(o => o.price != null);
+      let bookSum = 0;
+      const imps = outs.map(o => { const p = impliedProb(o.price); bookSum += (p || 0); return p; });
+      outs.forEach((o, i) => {
+        const p = imps[i]; if (p == null) return;
+        const fair = bookSum > 0 ? p / bookSum : p;             // de-vig within this book
+        const dec = americanToDecimal(o.price);
+        const a = agg[o.name] || (agg[o.name] = { sumImplied: 0, sumFair: 0, n: 0, bestDec: 0, bestBook: '' });
+        a.sumImplied += p; a.sumFair += fair; a.n += 1;
+        if (dec != null && dec > a.bestDec) { a.bestDec = dec; a.bestBook = bk.title || bk.key; }  // best price = line shopping
+      });
+    });
+  }));
+  return Object.entries(agg).map(([name, a]) => ({
+    name,
+    books: a.n,
+    odds: impliedToAmerican(a.sumImplied / a.n),                // consensus line (avg implied, with vig)
+    fairNoVig: a.sumFair / a.n,                                 // de-vigged consensus probability
+    bestAmerican: a.bestDec ? decimalToAmerican(a.bestDec) : null,
+    bestBook: a.bestBook,
+  })).sort((x, y) => y.fairNoVig - x.fairNoVig);
+}
+
+// Build a consensus for each h2h game (one market per game, outcomes = Home / Draw / Away).
+function buildH2HConsensus(events) {
+  return events.map(ev => {
+    const agg = {};
+    (ev.bookmakers || []).forEach(bk => (bk.markets || []).forEach(mk => {
+      if (mk.key !== 'h2h') return;
+      const outs = (mk.outcomes || []).filter(o => o.price != null);
+      let sum = 0;
+      const imps = outs.map(o => { const p = impliedProb(o.price); sum += (p || 0); return p; });
+      outs.forEach((o, i) => {
+        const p = imps[i]; if (p == null) return;
+        const fair = sum > 0 ? p / sum : p;
+        const dec = americanToDecimal(o.price);
+        const a = agg[o.name] || (agg[o.name] = { sumImplied: 0, sumFair: 0, n: 0, bestDec: 0, bestBook: '' });
+        a.sumImplied += p; a.sumFair += fair; a.n += 1;
+        if (dec != null && dec > a.bestDec) { a.bestDec = dec; a.bestBook = bk.title || bk.key; }
+      });
+    }));
+    const outcomes = Object.entries(agg).map(([name, a]) => ({
+      name, books: a.n, odds: impliedToAmerican(a.sumImplied / a.n), fairNoVig: a.sumFair / a.n,
+      bestAmerican: a.bestDec ? decimalToAmerican(a.bestDec) : null, bestBook: a.bestBook,
+    }));
+    return { eventId: ev.id, home: ev.home_team, away: ev.away_team, commence: ev.commence_time, outcomes };
+  }).filter(g => g.outcomes.length);
+}
+
+document.getElementById('importLines').addEventListener('click', importLines);
+async function importLines() {
+  apiKey = apiKeyInput.value.trim();
+  if (!apiKey) return setStatus('Enter your API key first.', 'err');
+  const keys = [...document.querySelectorAll('.sport-cb:checked')].map(c => c.value);
+  if (!keys.length) return setStatus('Tick at least one market to import.', 'err');
+  const cost = keys.length * REGION_COUNT;
+  if (cost > 20 && !confirm(`This builds a consensus across ${REGION_COUNT} regions for ${keys.length} selection(s) — about ${cost} API credits. Continue?`)) return;
+  setStatus('Building consensus across all books…');
+  let futures = 0, games = 0, empty = [];
+  for (const key of keys) {
+    const sport = availableSports.find(s => s.key === key);
+    const title = sport ? sport.title : key;
+    const isOutright = sport ? sport.has_outrights : false;
+    try {
+      const url = `${ODDS_BASE}/sports/${encodeURIComponent(key)}/odds/?apiKey=${encodeURIComponent(apiKey)}` +
+                  `&regions=${REGIONS}&markets=${isOutright ? 'outrights' : 'h2h'}&oddsFormat=american`;
+      const res = await fetch(url);
+      updateQuota(res);
+      if (!res.ok) { setStatus(await errText(res), 'err'); return; }
+      const events = await res.json();
+      if (isOutright) {
+        const cons = buildConsensus(events);
+        if (!cons.length) { empty.push(title); continue; }
+        upsertMarket(key, title, cons, { kind: 'outright' });
+        futures++;
+      } else {
+        const gs = buildH2HConsensus(events);
+        if (!gs.length) { empty.push(title); continue; }
+        gs.forEach(g => {
+          const home = matchTeam(g.home) || g.home, away = matchTeam(g.away) || g.away;
+          upsertMarket(g.eventId, `${g.home} vs ${g.away}`, g.outcomes, { kind: 'match', teams: [home, away], commence: g.commence });
+        });
+        games += gs.length;
+      }
+    } catch (e) { setStatus(`Error importing ${title}: ${e.message}`, 'err'); return; }
+  }
+  save(); renderMarkets();
+  const parts = [];
+  if (futures) parts.push(`${futures} futures market(s)`);
+  if (games) parts.push(`${games} game(s)`);
+  let msg = parts.length ? `Imported ${parts.join(' and ')} as an all-books consensus. Now click “Run model & fill markets”.` : 'No lines found.';
+  if (empty.length) msg += ` No lines for: ${empty.join(', ')}.`;
+  setStatus(msg, parts.length ? 'ok' : 'err');
+}
+
+function upsertMarket(key, title, outcomes, extra = {}) {
+  let m = markets.find(x => x.sportKey === key);
+  const prevProb = {};
+  if (m) m.outcomes.forEach(o => { if (o.prob !== '' && o.prob != null) prevProb[o.name] = o.prob; });
+  const newOutcomes = outcomes.map(c => ({
+    id: uid(), name: c.name, odds: c.odds, prob: prevProb[c.name] ?? '',
+    books: c.books, fairNoVig: c.fairNoVig, bestAmerican: c.bestAmerican, bestBook: c.bestBook,
+  }));
+  if (m) {
+    const names = new Set(outcomes.map(c => c.name));
+    m.outcomes.filter(o => !names.has(o.name)).forEach(o => newOutcomes.push(o));  // keep manual extras
+    m.name = title; m.outcomes = newOutcomes; Object.assign(m, extra);
+  } else {
+    markets.push({ id: uid(), sportKey: key, name: title, outcomes: newOutcomes, ...extra });
+  }
+}
+
+/* ============================================================
+   ELO SIMULATION MODEL — Monte Carlo, hosts +100
+   ============================================================ */
+const HOST_BOOST = 100;
+const DRAW_BASE = 0.28, DRAW_SCALE = 300;          // draw model: peak ~28% when even, decays with the Elo gap
+const HOSTS = new Set(['unitedstates', 'canada', 'mexico']);
+
+const TEAM_ELO = {
+  'Spain':2165,'Argentina':2113,'France':2082,'England':2020,'Brazil':1984,'Portugal':1984,'Colombia':1975,
+  'Netherlands':1961,'Ecuador':1933,'Croatia':1930,'Germany':1923,'Norway':1912,'Japan':1904,'Turkey':1903,
+  'Uruguay':1892,'Switzerland':1889,'Senegal':1878,'Belgium':1866,'Mexico':1858,'Paraguay':1833,'Austria':1827,
+  'Morocco':1821,'Canada':1784,'Australia':1783,'Scotland':1767,'Iran':1760,'South Korea':1752,'Algeria':1743,
+  'Panama':1737,'Uzbekistan':1727,'Czechia':1726,'United States':1721,'Sweden':1719,'Jordan':1690,'Egypt':1689,
+  'Ivory Coast':1676,'DR Congo':1655,'Tunisia':1636,'Iraq':1607,'Bosnia and Herzegovina':1594,'New Zealand':1585,
+  'Saudi Arabia':1568,'Cape Verde':1549,'Haiti':1532,'South Africa':1524,'Ghana':1505,'Curaçao':1436,'Qatar':1425,
+};
+const GROUPS = {
+  A:['Mexico','South Korea','Czechia','South Africa'],
+  B:['Canada','Switzerland','Bosnia and Herzegovina','Qatar'],
+  C:['Brazil','Morocco','Scotland','Haiti'],
+  D:['Turkey','Paraguay','United States','Australia'],
+  E:['Ecuador','Germany','Ivory Coast','Curaçao'],
+  F:['Netherlands','Japan','Sweden','Tunisia'],
+  G:['Belgium','Iran','Egypt','New Zealand'],
+  H:['Spain','Uruguay','Saudi Arabia','Cape Verde'],
+  I:['France','Norway','Senegal','Iraq'],
+  J:['Argentina','Austria','Algeria','Jordan'],
+  K:['Portugal','Colombia','Uzbekistan','DR Congo'],
+  L:['England','Croatia','Panama','Ghana'],
+};
+// Provided advancement % (from the input file) — kept for reference / future to-advance markets.
+const ADVANCE_PCT = {
+  'Mexico':98,'South Korea':79,'Czechia':74,'South Africa':19,'Canada':98,'Switzerland':98,'Bosnia and Herzegovina':55,'Qatar':12,
+  'Brazil':98,'Morocco':86,'Scotland':75,'Haiti':14,'Turkey':83,'Paraguay':69,'United States':66,'Australia':57,
+  'Ecuador':98,'Germany':98,'Ivory Coast':66,'Curaçao':8,'Netherlands':95,'Japan':90,'Sweden':53,'Tunisia':29,
+  'Belgium':93,'Iran':80,'Egypt':64,'New Zealand':35,'Spain':100,'Uruguay':95,'Saudi Arabia':25,'Cape Verde':21,
+  'France':98,'Norway':85,'Senegal':80,'Iraq':12,'Argentina':99,'Austria':73,'Algeria':52,'Jordan':37,
+  'Portugal':95,'Colombia':94,'Uzbekistan':48,'DR Congo':28,'England':99,'Croatia':96,'Panama':66,'Ghana':9,
+};
+
+function normName(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z]/g, ''); }
+const CANON_BY_NORM = {}; Object.keys(TEAM_ELO).forEach(t => CANON_BY_NORM[normName(t)] = t);
+const ALIAS = {   // common sportsbook spellings → our canonical names
+  usa: 'United States', unitedstatesofamerica: 'United States', korearepublic: 'South Korea',
+  czechrepublic: 'Czechia', cotedivoire: 'Ivory Coast', turkiye: 'Turkey', capeverdeislands: 'Cape Verde',
+  congodr: 'DR Congo', drcongo: 'DR Congo',
+  bosniaherzegovina: 'Bosnia and Herzegovina', bosniahercegovina: 'Bosnia and Herzegovina', bosnia: 'Bosnia and Herzegovina',
+};
+function matchTeam(name) { const k = normName(name); return CANON_BY_NORM[k] || ALIAS[k] || null; }
+
+function eloOf(team) { return (TEAM_ELO[team] || 1500) + (HOSTS.has(normName(team)) ? HOST_BOOST : 0); }
+function wdl(a, b) {                                  // win/draw/loss probabilities for a vs b
+  const dr = eloOf(a) - eloOf(b);
+  const we = 1 / (1 + Math.pow(10, -dr / 400));       // Elo expected score
+  const draw = DRAW_BASE * Math.exp(-Math.pow(dr / DRAW_SCALE, 2));
+  const pa = Math.max(0, we - draw / 2), pb = Math.max(0, (1 - we) - draw / 2);
+  const s = pa + pb + draw;
+  return { win: pa / s, draw: draw / s, loss: pb / s };
+}
+function simResult(a, b) { const p = wdl(a, b), r = Math.random(); return r < p.win ? 'A' : (r < p.win + p.draw ? 'D' : 'B'); }
+function simMatch(a, b, n) { let w = 0, d = 0, l = 0; for (let i = 0; i < n; i++) { const o = simResult(a, b); o === 'A' ? w++ : o === 'D' ? d++ : l++; } return { win: w / n, draw: d / n, loss: l / n }; }
+
+function simWinGroups(n) {                            // P(finish 1st) per team, by simulating each round-robin
+  const out = {};
+  for (const teams of Object.values(GROUPS)) {
+    const wins = {}; teams.forEach(t => wins[t] = 0);
+    for (let s = 0; s < n; s++) {
+      const pts = {}; teams.forEach(t => pts[t] = 0);
+      for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++) {
+        const o = simResult(teams[i], teams[j]);
+        if (o === 'A') pts[teams[i]] += 3; else if (o === 'B') pts[teams[j]] += 3; else { pts[teams[i]]++; pts[teams[j]]++; }
+      }
+      const winner = teams.slice().sort((x, y) => (pts[y] - pts[x]) || (eloOf(y) - eloOf(x)) || (Math.random() - 0.5))[0];
+      wins[winner]++;
+    }
+    teams.forEach(t => out[t] = wins[t] / n);
+  }
+  return out;
+}
+
+// Binary match outcome from the Elo formula: E = 1/(1+10^((Rb-Ra)/400)); random < E -> a wins (no draws).
+function elimWinner(a, b) {
+  const E = 1 / (1 + Math.pow(10, (eloOf(b) - eloOf(a)) / 400));
+  return Math.random() < E ? a : b;
+}
+// Official 2026 bracket (FIFA). R32: [match, sideX, sideY]; codes: '1A'=winner A, '2B'=runner-up B, 'T74'=3rd assigned to slot 74.
+const R32 = [
+  ['73', '2A', '2B'], ['74', '1E', 'T74'], ['75', '1F', '2C'], ['76', '1C', '2F'],
+  ['77', '1I', 'T77'], ['78', '2E', '2I'], ['79', '1A', 'T79'], ['80', '1L', 'T80'],
+  ['81', '1D', 'T81'], ['82', '1G', 'T82'], ['83', '2K', '2L'], ['84', '1H', '2J'],
+  ['85', '1B', 'T85'], ['86', '1J', '2H'], ['87', '1K', 'T87'], ['88', '2D', '2G'],
+];
+const LATER = [   // R16, QF, SF, Final — by winners of earlier match numbers
+  ['89', '74', '77'], ['90', '73', '75'], ['91', '76', '78'], ['92', '79', '80'],
+  ['93', '83', '84'], ['94', '81', '82'], ['95', '86', '88'], ['96', '85', '87'],
+  ['97', '89', '90'], ['98', '93', '94'], ['99', '91', '92'], ['100', '95', '96'],
+  ['101', '97', '98'], ['102', '99', '100'], ['104', '101', '102'],
+];
+// Which groups' 3rd-place team is eligible for each 3rd-place slot.
+const THIRD_SLOTS = {
+  '74': ['A', 'B', 'C', 'D', 'F'], '77': ['C', 'D', 'F', 'G', 'H'], '79': ['C', 'E', 'F', 'H', 'I'], '80': ['E', 'H', 'I', 'J', 'K'],
+  '81': ['B', 'E', 'F', 'I', 'J'], '82': ['A', 'E', 'H', 'I', 'J'], '85': ['E', 'F', 'G', 'I', 'J'], '87': ['D', 'E', 'I', 'J', 'L'],
+};
+// Bipartite matching (Kuhn's): assign each 3rd-place slot one of the qualifying groups, respecting eligibility.
+function assignThirds(qualGroups) {
+  const slots = Object.keys(THIRD_SLOTS);
+  const slotOf = {};   // group -> slot (inverse match used during augmenting)
+  function augment(slot, seen) {
+    for (const g of THIRD_SLOTS[slot]) {
+      if (!qualGroups.includes(g) || seen.has(g)) continue;
+      seen.add(g);
+      if (slotOf[g] == null || augment(slotOf[g], seen)) { slotOf[g] = slot; return true; }
+    }
+    return false;
+  }
+  for (const slot of slots) augment(slot, new Set());
+  const bySlot = {}; Object.entries(slotOf).forEach(([g, slot]) => bySlot[slot] = g);
+  return bySlot;       // slot -> group
+}
+// Full-tournament Monte Carlo over the real bracket -> P(champion), P(reach final), P(qualify).
+function simTournament(n) {
+  const champ = {}, finals = {}, qual = {};
+  Object.keys(TEAM_ELO).forEach(t => { champ[t] = 0; finals[t] = 0; qual[t] = 0; });
+  const groupLetters = Object.keys(GROUPS);
+  for (let s = 0; s < n; s++) {
+    const first = {}, second = {}, third = {}, thirdsArr = [];
+    for (const g of groupLetters) {
+      const teams = GROUPS[g];
+      const wins = {}; teams.forEach(t => wins[t] = 0);
+      for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++) wins[elimWinner(teams[i], teams[j])]++;
+      const ranked = teams.slice().sort((x, y) => (wins[y] - wins[x]) || (eloOf(y) - eloOf(x)) || (Math.random() - 0.5));
+      first[g] = ranked[0]; second[g] = ranked[1]; third[g] = ranked[2];
+      thirdsArr.push({ g, t: ranked[2], w: wins[ranked[2]] });
+    }
+    // 8 best third-placed teams, then assign them to eligible slots
+    thirdsArr.sort((a, b) => (b.w - a.w) || (eloOf(b.t) - eloOf(a.t)) || (Math.random() - 0.5));
+    const best = thirdsArr.slice(0, 8);
+    const bySlot = assignThirds(best.map(o => o.g));
+    const thirdBySlot = {}; Object.entries(bySlot).forEach(([slot, g]) => thirdBySlot[slot] = third[g]);
+    groupLetters.forEach(g => { qual[first[g]]++; qual[second[g]]++; });
+    best.forEach(o => qual[o.t]++);
+    // resolve and play the bracket
+    const W = {};
+    const resolve = code => code[0] === 'T' ? thirdBySlot[code.slice(1)] : (code[0] === '1' ? first[code.slice(1)] : second[code.slice(1)]);
+    R32.forEach(([m, x, y]) => { W[m] = elimWinner(resolve(x), resolve(y)); });
+    LATER.forEach(([m, x, y]) => { if (m === '104') { finals[W[x]]++; finals[W[y]]++; } W[m] = elimWinner(W[x], W[y]); });
+    champ[W['104']]++;
+  }
+  const norm = o => { const r = {}; Object.keys(o).forEach(t => r[t] = o[t] / n); return r; };
+  return { champ: norm(champ), finals: norm(finals), qualify: norm(qual) };
+}
+
+function detectGroup(canons) {
+  for (const [g, teams] of Object.entries(GROUPS)) {
+    if (canons.length === teams.length && canons.every(c => c && teams.includes(c))) return g;
+  }
+  return null;
+}
+
+function applyModel(n) {
+  const winGroup = simWinGroups(n);
+  // Run the (more expensive) full-tournament sim only if there's an overall-winner market to fill.
+  const isOutrightWinner = m => m.kind !== 'match' && !detectGroup(m.outcomes.map(o => matchTeam(o.name))) && m.outcomes.some(o => matchTeam(o.name));
+  const tourney = markets.some(isOutrightWinner) ? simTournament(n) : null;
+  let filled = 0; const unmatched = [];
+  markets.forEach(m => {
+    if (m.kind === 'match' && m.teams) {
+      const [home, away] = m.teams;
+      const p = simMatch(home, away, n);
+      m.outcomes.forEach(o => {
+        if (normName(o.name) === 'draw') { o.prob = (p.draw * 100).toFixed(1); filled++; }
+        else { const c = matchTeam(o.name); if (c === home) { o.prob = (p.win * 100).toFixed(1); filled++; } else if (c === away) { o.prob = (p.loss * 100).toFixed(1); filled++; } else unmatched.push(o.name); }
+      });
+    } else {
+      const canons = m.outcomes.map(o => matchTeam(o.name));
+      if (detectGroup(canons)) {
+        m.outcomes.forEach((o, i) => { const c = canons[i]; if (c && winGroup[c] != null) { o.prob = (winGroup[c] * 100).toFixed(1); filled++; } });
+      } else if (tourney) {                                  // overall tournament winner
+        m.outcomes.forEach((o, i) => { const c = canons[i]; if (c && tourney.champ[c] != null) { o.prob = (tourney.champ[c] * 100).toFixed(2); filled++; } else if (!c) unmatched.push(o.name); });
+      }
+    }
+  });
+  save(); renderMarkets();
+  return { filled, unmatched: [...new Set(unmatched)], winGroup, tourney };
+}
+
+/* ---------- model UI ---------- */
+const selA = document.getElementById('teamA'), selB = document.getElementById('teamB');
+Object.keys(TEAM_ELO).sort().forEach(t => { selA.add(new Option(t, t)); selB.add(new Option(t, t)); });
+selA.value = 'Spain'; selB.value = 'United States';
+const modelStatus = document.getElementById('modelStatus');
+
+document.getElementById('calcMatch').addEventListener('click', () => {
+  const a = selA.value, b = selB.value, n = Math.max(100, Number(document.getElementById('simN').value) || 1000);
+  const out = document.getElementById('matchOut');
+  if (a === b) { out.textContent = 'Pick two different teams.'; return; }
+  const p = simMatch(a, b, n);
+  const fair = x => (x > 0 ? fmtOdds(decimalToAmerican(1 / x)) : '—');
+  out.innerHTML = `<b>${escapeHtml(a)}</b> ${(p.win * 100).toFixed(1)}% (${fair(p.win)}) · Draw ${(p.draw * 100).toFixed(1)}% (${fair(p.draw)}) · <b>${escapeHtml(b)}</b> ${(p.loss * 100).toFixed(1)}% (${fair(p.loss)})`;
+});
+
+document.getElementById('runModel').addEventListener('click', () => {
+  const n = Math.max(100, Number(document.getElementById('simN').value) || 1000);
+  modelStatus.className = 'status'; modelStatus.textContent = `Running ${n} simulations…`;
+  setTimeout(() => {
+    const r = applyModel(n);
+    let msg = `Model run (${n} sims). Filled ${r.filled} probabilit${r.filled === 1 ? 'y' : 'ies'} across imported markets.`;
+    if (!r.filled) msg += ` Import some games/markets first, then run.`;
+    if (r.unmatched.length) msg += ` Couldn’t name-match: ${r.unmatched.join(', ')}.`;
+    modelStatus.className = 'status ' + (r.filled ? 'ok' : 'err'); modelStatus.textContent = msg;
+    if (r.tourney) renderChampions(r.tourney); else renderWinGroup(r.winGroup);
+  }, 20);
+});
+
+document.getElementById('showWinGroup').addEventListener('click', () => {
+  const n = Math.max(100, Number(document.getElementById('simN').value) || 1000);
+  renderWinGroup(simWinGroups(n));
+});
+
+document.getElementById('showChampions').addEventListener('click', () => {
+  const n = Math.max(100, Number(document.getElementById('simN').value) || 1000);
+  modelStatus.className = 'status'; modelStatus.textContent = `Simulating ${n} tournaments…`;
+  setTimeout(() => { const t = simTournament(n); renderChampions(t); modelStatus.className = 'status ok'; modelStatus.textContent = `Simulated ${n} tournaments.`; }, 20);
+});
+
+function renderChampions(t) {
+  const box = document.getElementById('winGroupOut');
+  box.style.display = 'block';
+  const top = Object.entries(t.champ).sort((a, b) => b[1] - a[1]).slice(0, 16);
+  box.innerHTML = '<div class="hint" style="margin-bottom:8px;">Simulated tournament (P win · reach final · qualify) — official 2026 bracket, hosts +100:</div>' +
+    top.map(([team, p]) => `<div style="font-size:13px;margin:3px 0;color:var(--muted)"><span style="color:var(--text);font-weight:600">${escapeHtml(team)}</span> — win <b style="color:var(--accent)">${(p * 100).toFixed(1)}%</b> · final ${((t.finals[team] || 0) * 100).toFixed(0)}% · qualify ${((t.qualify[team] || 0) * 100).toFixed(0)}%</div>`).join('');
+}
+
+function renderWinGroup(wg) {
+  const box = document.getElementById('winGroupOut');
+  box.style.display = 'block';
+  box.innerHTML = '<div class="hint" style="margin-bottom:8px;">Simulated P(win group) — hosts get +100 Elo:</div>' +
+    Object.entries(GROUPS).map(([g, teams]) => {
+      const sorted = teams.slice().sort((a, b) => (wg[b] || 0) - (wg[a] || 0));
+      const rows = sorted.map(t => `${escapeHtml(t)} <b style="color:var(--text)">${((wg[t] || 0) * 100).toFixed(0)}%</b>`).join(' · ');
+      return `<div style="font-size:13px;margin:4px 0;color:var(--muted)"><span style="color:var(--accent);font-weight:700">Group ${g}</span> &nbsp;${rows}</div>`;
+    }).join('');
+}
+
+/* ---------- init ---------- */
+load();
+bankrollInput.value = bankroll || '';
+renderMarkets();
+renderBets();
+</script>
+</body>
+</html>
